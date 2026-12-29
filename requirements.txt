@@ -1,0 +1,11 @@
+streamlit
+opencv-python
+scikit-image
+scikit-learn
+numpy
+scipy
+matplotlib
+reportlab
+qrcode
+pillow
+pyttsx3

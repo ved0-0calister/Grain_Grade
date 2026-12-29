@@ -1,0 +1,14 @@
+if selected_key == "__new__" and custom_grain_name.strip() and stats["total"] > 0:
+    submission_packet = {
+        "submitted_name": custom_grain_name.strip(),
+        "submitted_at": datetime.utcnow().isoformat() + "Z",
+        "coin_used": coin_label,
+        "grain_count": stats["total"],
+        "stats": stats,
+    }
+    st.download_button(
+        label=f"📤 Export '{custom_grain_name.strip()}' Data Packet (JSON)",
+        data=json.dumps(submission_packet, indent=2),
+        file_name=f"new_grain_{custom_grain_name.strip().lower().replace(' ', '_')}.json",
+        mime="application/json",
+    )
