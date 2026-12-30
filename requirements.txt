@@ -1,5 +1,5 @@
 streamlit
-opencv-python
+opencv-python-headless
 scikit-image
 scikit-learn
 numpy
@@ -9,3 +9,6 @@ reportlab
 qrcode
 pillow
 pyttsx3
+fastapi
+uvicorn[standard]
+python-multipart

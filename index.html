@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GrainGrade Pocket-Sieve — Optical QC Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              950: '#0a1f15',
+              900: '#123524',
+              800: '#1b5e3a',
+              700: '#247349',
+              100: '#e6f2ec',
+              50: '#f4f8f5',
+            },
+            harvest: {
+              600: '#a37210',
+              500: '#c48c17',
+              100: '#fdf3dc',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .tab-active { background-color: #123524; color: #ffffff; box-shadow: 0 4px 12px rgba(18,53,36,0.18); }
+    .dropzone-active { border-color: #1b5e3a !important; background-color: #e6f2ec !important; }
+  </style>
+</head>
+<body class="bg-forest-50 text-forest-950 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-white/90 backdrop-blur border-b border-emerald-900/10 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-forest-900 to-forest-700 flex items-center justify-center text-white font-bold shadow-sm">
+          GG
+        </div>
+        <div>
+          <div class="font-extrabold text-forest-900 leading-tight tracking-tight">GrainGrade</div>
+          <div class="text-[11px] text-emerald-800/70 font-medium">Pocket-Sieve • Optical QC</div>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 bg-forest-50 p-1 rounded-xl border border-emerald-900/10">
+        <button data-tab="inspect" class="tab-btn tab-active px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Inspect</button>
+        <button data-tab="register" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold text-forest-900/80 hover:text-forest-900 transition">Register</button>
+        <button data-tab="history" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold text-forest-900/80 hover:text-forest-900 transition">History</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+    <!-- Compact Hero -->
+    <div class="rounded-2xl bg-gradient-to-r from-forest-900 via-forest-800 to-forest-700 text-white p-6 mb-6 border-b-4 border-harvest-500 shadow-lg shadow-forest-900/10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-full mb-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-harvest-500"></span> Coin-Calibrated Computer Vision
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Pocket-Sieve Quality Grading</h1>
+        <p class="text-sm text-emerald-50/90 mt-1 max-w-2xl">
+          Upload or capture a flat-lay sample with a ₹2 or ₹10 reference coin for instant defect classification, morphology sizing, and GMM variety-mixing detection.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs font-semibold">
+        <span class="px-2.5 py-1 rounded-full bg-white/15">🟢 Whole</span>
+        <span class="px-2.5 py-1 rounded-full bg-white/15">🟡 Chalky</span>
+        <span class="px-2.5 py-1 rounded-full bg-white/15">🟠 Broken</span>
+        <span class="px-2.5 py-1 rounded-full bg-white/15">🔴 Discolored</span>
+        <span class="px-2.5 py-1 rounded-full bg-white/15">🟣 Foreign</span>
+      </div>
+    </div>
+
+    <!-- TAB 1: INSPECT -->
+    <section id="tab-inspect" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Controls Card -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-5 space-y-4">
+          <h2 class="font-bold text-forest-900 text-base">Inspection Settings</h2>
+
+          <div>
+            <label class="block text-xs font-bold text-forest-900/70 uppercase tracking-wide mb-1">Grain Profile</label>
+            <select id="profileSelect" class="w-full rounded-xl border border-slate-200 bg-forest-50/60 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-forest-800/30">
+              <option value="Auto (Batch Baseline)">Auto (Batch Baseline)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-forest-900/70 uppercase tracking-wide mb-1">Reference Coin</label>
+            <select id="coinSelect" class="w-full rounded-xl border border-slate-200 bg-forest-50/60 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-forest-800/30">
+              <option value="27.0">₹10 Coin (27.0 mm)</option>
+              <option value="25.0">₹2 Coin (25.0 mm)</option>
+              <option value="23.0">₹5 Coin (23.0 mm)</option>
+              <option value="21.93">₹1 Coin (21.93 mm)</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold text-forest-900/70 uppercase tracking-wide mb-1">
+              <span>Watershed Split</span>
+              <span id="wsVal" class="text-forest-800">0.50</span>
+            </div>
+            <input id="wsSlider" type="range" min="0.25" max="0.75" step="0.05" value="0.50" class="w-full accent-forest-800" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold text-forest-900/70 uppercase tracking-wide mb-1">
+              <span>Min Grain Area (mm²)</span>
+              <span id="areaVal" class="text-forest-800">1.5</span>
+            </div>
+            <input id="areaSlider" type="range" min="0.5" max="10.0" step="0.5" value="1.5" class="w-full accent-forest-800" />
+          </div>
+
+          <!-- Upload / Camera Mode Toggle -->
+          <div class="grid grid-cols-2 gap-1.5 bg-forest-50 p-1 rounded-xl border border-emerald-900/10">
+            <button id="modeUploadBtn" type="button" class="py-1.5 text-xs font-bold rounded-lg bg-forest-900 text-white transition">Upload Photo</button>
+            <button id="modeCameraBtn" type="button" class="py-1.5 text-xs font-bold rounded-lg text-forest-900/70 hover:text-forest-900 transition">Live Camera</button>
+          </div>
+
+          <!-- Upload Box -->
+          <div id="dropzone" class="border-2 border-dashed border-emerald-800/25 rounded-2xl p-5 text-center cursor-pointer hover:border-forest-800 hover:bg-forest-50 transition">
+            <input id="fileInput" type="file" accept="image/*" class="hidden" />
+            <div class="text-2xl mb-1">📸</div>
+            <p class="text-sm font-semibold text-forest-900">Drop sample photo or click to browse</p>
+            <p id="fileName" class="text-xs text-slate-500 mt-1">JPG, PNG, or WEBP</p>
+          </div>
+
+          <!-- Live Camera Box -->
+          <div id="cameraBox" class="hidden space-y-2.5">
+            <div class="relative rounded-2xl overflow-hidden bg-slate-900 border border-emerald-900/20 aspect-[4/3]">
+              <video id="cameraVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+              <img id="cameraPreview" class="hidden w-full h-full object-cover" alt="Captured snapshot" />
+              <canvas id="cameraCanvas" class="hidden"></canvas>
+            </div>
+            <div class="flex gap-2">
+              <button id="captureBtn" type="button" class="flex-1 bg-forest-900 hover:bg-forest-700 text-white text-xs font-bold py-2 rounded-xl transition">Capture Snapshot</button>
+              <button id="retakeBtn" type="button" class="hidden flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold py-2 rounded-xl transition">Retake</button>
+            </div>
+          </div>
+
+          <!-- Quick Setup & Tuning Guide -->
+          <details class="rounded-xl border border-emerald-900/10 bg-forest-50/70 p-3 text-xs text-forest-900">
+            <summary class="font-bold cursor-pointer select-none">📘 Setup & Slider Manual</summary>
+            <ul class="mt-2 space-y-1.5 list-disc list-inside text-forest-950/85 leading-relaxed">
+              <li><strong>Grain Count & Spacing:</strong> Place <strong>20–25 grains</strong> flat on the surface, well separated/scattered with no overlapping piles.</li>
+              <li><strong>Reference Coin:</strong> Put a flat ₹10 (27 mm) or ₹2 (25 mm) coin beside the grains, away from the edges.</li>
+              <li><strong>Lighting:</strong> Shoot directly top-down under even light on a plain dark mat (for white rice) or white paper (for dark pulses).</li>
+              <li><strong>Watershed Split:</strong> Lower toward <code>0.35</code> if touching grains merge into one box. Raise toward <code>0.60</code> if single long grains split in half.</li>
+              <li><strong>Min Grain Area (mm²):</strong> Raise to <code>2.5–3.5</code> to ignore tiny dust/debris specks. Lower to <code>1.0–1.5</code> if small broken pieces are being skipped.</li>
+            </ul>
+          </details>
+
+          <button id="analyzeBtn" class="w-full bg-forest-800 hover:bg-harvest-500 text-white font-bold py-2.5 rounded-xl transition shadow-sm flex items-center justify-center gap-2">
+            <span>Run Grain Analysis</span>
+          </button>
+
+          <div id="inspectError" class="hidden rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs p-3 font-medium"></div>
+        </div>
+
+        <!-- Right Output Area -->
+        <div class="lg:col-span-8 space-y-6">
+          <div id="emptyState" class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-12 text-center h-full flex flex-col items-center justify-center">
+            <div class="w-14 h-14 rounded-2xl bg-forest-100 text-forest-800 flex items-center justify-center text-2xl mb-3">🔬</div>
+            <h3 class="font-bold text-forest-900 text-lg">Ready to Inspect</h3>
+            <p class="text-sm text-slate-500 max-w-md mt-1">
+              Scatter <strong>20–25 grains</strong> flat next to a reference coin, then upload or capture a top-down photo to view purity gauges, defect checks, and interactive clusters.
+            </p>
+          </div>
+
+          <div id="resultsContainer" class="hidden space-y-6">
+            <!-- Mixing Banner -->
+            <div id="mixingBanner" class="rounded-2xl p-4 text-sm font-medium border flex items-start gap-3"></div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+              <div class="bg-white rounded-xl border border-emerald-900/10 border-t-4 border-t-forest-800 p-3.5 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase">Total</div>
+                <div id="kpiTotal" class="text-2xl font-extrabold text-forest-900 mt-0.5">0</div>
+              </div>
+              <div class="bg-white rounded-xl border border-emerald-900/10 border-t-4 border-t-green-600 p-3.5 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase">Whole</div>
+                <div id="kpiWhole" class="text-2xl font-extrabold text-green-700 mt-0.5">0%</div>
+              </div>
+              <div class="bg-white rounded-xl border border-emerald-900/10 border-t-4 border-t-orange-600 p-3.5 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase">Broken</div>
+                <div id="kpiBroken" class="text-2xl font-extrabold text-orange-600 mt-0.5">0%</div>
+              </div>
+              <div class="bg-white rounded-xl border border-emerald-900/10 border-t-4 border-t-yellow-600 p-3.5 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase">Chalky</div>
+                <div id="kpiChalky" class="text-2xl font-extrabold text-yellow-600 mt-0.5">0%</div>
+              </div>
+              <div class="bg-white rounded-xl border border-emerald-900/10 border-t-4 border-t-red-600 p-3.5 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase">Discolored</div>
+                <div id="kpiDiscolored" class="text-2xl font-extrabold text-red-600 mt-0.5">0%</div>
+              </div>
+              <div class="bg-white rounded-xl border border-emerald-900/10 border-t-4 border-t-purple-600 p-3.5 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase">Foreign</div>
+                <div id="kpiForeign" class="text-2xl font-extrabold text-purple-600 mt-0.5">0%</div>
+              </div>
+            </div>
+
+            <!-- Practical Defect Checks Alert -->
+            <div id="defectChecksBox" class="hidden rounded-2xl border border-red-200 bg-red-50/80 p-4 space-y-2.5 text-sm text-red-950">
+              <div class="font-extrabold text-red-900 flex items-center gap-2">
+                <span>🚨</span> <span>Action Required: Elevated Defect Rate Detected</span>
+              </div>
+              <div id="defectChecksList" class="space-y-2 text-xs leading-relaxed"></div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-white rounded-2xl border border-emerald-900/10 p-3 shadow-sm">
+                <div id="gaugeChart" class="h-56"></div>
+              </div>
+              <div class="bg-white rounded-2xl border border-emerald-900/10 p-3 shadow-sm">
+                <div id="donutChart" class="h-56"></div>
+              </div>
+            </div>
+
+            <!-- Annotated Image + Scatter -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              <div class="bg-white rounded-2xl border border-emerald-900/10 p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-sm font-bold text-forest-900">Annotated Sample</h3>
+                  <span id="scaleBadge" class="text-xs font-semibold text-forest-800 bg-forest-100 px-2.5 py-0.5 rounded-full"></span>
+                </div>
+                <img id="annotatedImg" class="w-full rounded-xl border border-slate-100 object-contain max-h-80" alt="Annotated grain sample" />
+              </div>
+              <div class="bg-white rounded-2xl border border-emerald-900/10 p-4 shadow-sm">
+                <div id="scatterChart" class="h-80"></div>
+              </div>
+            </div>
+
+            <!-- Grain Table -->
+            <div class="bg-white rounded-2xl border border-emerald-900/10 p-4 shadow-sm">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                <h3 class="text-sm font-bold text-forest-900">Individual Grain Measurements</h3>
+                <select id="categoryFilter" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold">
+                  <option value="all">All Categories</option>
+                  <option value="whole">Whole</option>
+                  <option value="broken">Broken</option>
+                  <option value="chalky">Chalky</option>
+                  <option value="discolored">Discolored</option>
+                  <option value="foreign">Foreign</option>
+                </select>
+              </div>
+              <div class="overflow-x-auto max-h-64">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-forest-50 text-forest-900 uppercase sticky top-0">
+                    <tr>
+                      <th class="px-3 py-2">ID</th>
+                      <th class="px-3 py-2">Category</th>
+                      <th class="px-3 py-2">Length (mm)</th>
+                      <th class="px-3 py-2">Width (mm)</th>
+                      <th class="px-3 py-2">L/W Ratio</th>
+                      <th class="px-3 py-2">Area (mm²)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="grainTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: REGISTER PROFILE -->
+    <section id="tab-register" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-6 space-y-4">
+          <h2 class="text-lg font-bold text-forest-900">Register Pure Variety Profile</h2>
+          <p class="text-sm text-slate-500">Upload a pure sample photo (20–25 scattered grains) with a reference coin to incrementally update SQLite baseline stats.</p>
+          <input id="regName" type="text" placeholder="Variety Name (e.g., Basmati_1121)" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-800/30" />
+          <input id="regFile" type="file" accept="image/*" class="w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-forest-100 file:text-forest-900 file:font-semibold hover:file:bg-forest-800 hover:file:text-white file:transition" />
+          <button id="regBtn" class="w-full bg-forest-800 hover:bg-harvest-500 text-white font-bold py-2.5 rounded-xl transition">Extract & Save Profile</button>
+          <div id="regMsg" class="hidden rounded-xl p-3 text-xs font-semibold"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-6">
+          <h2 class="text-lg font-bold text-forest-900 mb-3">Saved SQLite Profiles</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-forest-50 text-forest-900 uppercase">
+                <tr>
+                  <th class="px-3 py-2">Name</th>
+                  <th class="px-3 py-2">Samples</th>
+                  <th class="px-3 py-2">Avg L</th>
+                  <th class="px-3 py-2">Avg W</th>
+                  <th class="px-3 py-2">L/W</th>
+                </tr>
+              </thead>
+              <tbody id="profilesTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORY -->
+    <section id="tab-history" class="hidden">
+      <div class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold text-forest-900">Inspection History Ledger</h2>
+          <button id="refreshHistoryBtn" class="text-xs font-bold bg-forest-100 text-forest-900 px-3 py-1.5 rounded-lg hover:bg-forest-800 hover:text-white transition">Refresh</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-forest-50 text-forest-900 uppercase">
+              <tr>
+                <th class="px-3 py-2">Timestamp</th>
+                <th class="px-3 py-2">Grain</th>
+                <th class="px-3 py-2">Total</th>
+                <th class="px-3 py-2">Whole %</th>
+                <th class="px-3 py-2">Broken %</th>
+                <th class="px-3 py-2">Foreign %</th>
+                <th class="px-3 py-2">Status</th>
+                <th class="px-3 py-2">Batch ID</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let lastGrains = [];
+    let activeStream = null;
+    let capturedFile = null;
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('tab-active'));
+        btn.classList.add('tab-active');
+        ['inspect', 'register', 'history'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== btn.dataset.tab);
+        });
+        if (btn.dataset.tab === 'history') loadHistory();
+        if (btn.dataset.tab === 'register') loadProfiles();
+      });
+    });
+
+    // Sliders
+    const wsSlider = document.getElementById('wsSlider');
+    const areaSlider = document.getElementById('areaSlider');
+    wsSlider.addEventListener('input', () => document.getElementById('wsVal').textContent = Number(wsSlider.value).toFixed(2));
+    areaSlider.addEventListener('input', () => document.getElementById('areaVal').textContent = Number(areaSlider.value).toFixed(1));
+
+    // Dropzone & Camera Elements
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const modeUploadBtn = document.getElementById('modeUploadBtn');
+    const modeCameraBtn = document.getElementById('modeCameraBtn');
+    const cameraBox = document.getElementById('cameraBox');
+    const cameraVideo = document.getElementById('cameraVideo');
+    const cameraPreview = document.getElementById('cameraPreview');
+    const cameraCanvas = document.getElementById('cameraCanvas');
+    const captureBtn = document.getElementById('captureBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+
+    function stopCamera() {
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+    }
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      capturedFile = null;
+      if (fileInput.files[0]) document.getElementById('fileName').textContent = fileInput.files[0].name;
+    });
+    ['dragover', 'dragenter'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add('dropzone-active'); }));
+    ['dragleave', 'drop'].forEach(ev => dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove('dropzone-active'); }));
+    dropzone.addEventListener('drop', e => {
+      if (e.dataTransfer.files.length) {
+        capturedFile = null;
+        fileInput.files = e.dataTransfer.files;
+        document.getElementById('fileName').textContent = e.dataTransfer.files[0].name;
+      }
+    });
+
+    modeUploadBtn.addEventListener('click', () => {
+      stopCamera();
+      capturedFile = null;
+      modeUploadBtn.className = 'py-1.5 text-xs font-bold rounded-lg bg-forest-900 text-white transition';
+      modeCameraBtn.className = 'py-1.5 text-xs font-bold rounded-lg text-forest-900/70 hover:text-forest-900 transition';
+      dropzone.classList.remove('hidden');
+      cameraBox.classList.add('hidden');
+    });
+
+    modeCameraBtn.addEventListener('click', async () => {
+      modeCameraBtn.className = 'py-1.5 text-xs font-bold rounded-lg bg-forest-900 text-white transition';
+      modeUploadBtn.className = 'py-1.5 text-xs font-bold rounded-lg text-forest-900/70 hover:text-forest-900 transition';
+      dropzone.classList.add('hidden');
+      cameraBox.classList.remove('hidden');
+      cameraVideo.classList.remove('hidden');
+      cameraPreview.classList.add('hidden');
+      captureBtn.classList.remove('hidden');
+      retakeBtn.classList.add('hidden');
+
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        cameraVideo.srcObject = activeStream;
+      } catch (err) {
+        alert('Camera access blocked or unavailable. Please allow camera permission or use Upload Photo.');
+      }
+    });
+
+    captureBtn.addEventListener('click', () => {
+      if (!cameraVideo.videoWidth) return;
+      cameraCanvas.width = cameraVideo.videoWidth;
+      cameraCanvas.height = cameraVideo.videoHeight;
+      cameraCanvas.getContext('2d').drawImage(cameraVideo, 0, 0);
+      cameraCanvas.toBlob(blob => {
+        capturedFile = new File([blob], `camera_sample_${Date.now()}.jpg`, { type: 'image/jpeg' });
+        cameraPreview.src = URL.createObjectURL(blob);
+        cameraVideo.classList.add('hidden');
+        cameraPreview.classList.remove('hidden');
+        captureBtn.classList.add('hidden');
+        retakeBtn.classList.remove('hidden');
+        stopCamera();
+      }, 'image/jpeg', 0.92);
+    });
+
+    retakeBtn.addEventListener('click', () => {
+      capturedFile = null;
+      modeCameraBtn.click();
+    });
+
+    function renderDefectChecks(stats) {
+      const DISCOLORED_LIMIT = 5.0; // % threshold
+      const CHALKY_LIMIT = 8.0;     // % threshold
+      const box = document.getElementById('defectChecksBox');
+      const list = document.getElementById('defectChecksList');
+      const blocks = [];
+
+      if (stats.discolored_pct > DISCOLORED_LIMIT) {
+        blocks.push(`
+          <div class="rounded-xl bg-white/80 border border-red-200 p-3">
+            <div class="font-bold text-red-900 mb-1">Discolored Grains (${stats.discolored_pct.toFixed(1)}% &gt; ${DISCOLORED_LIMIT}% limit)</div>
+            <ul class="list-disc list-inside space-y-0.5 text-slate-700">
+              <li><strong>Moisture &amp; Mold Check:</strong> Measure grain moisture (target &le; 14% for rice/pulses) and sniff for musty/sour odor indicating fungal growth.</li>
+              <li><strong>Heat-Damage Inspection:</strong> Cut open 3–5 dark kernels to check for yellowed/browned interiors (stack burn from damp storage).</li>
+              <li><strong>Lighting Verification:</strong> Confirm shadows or glare aren't darkening healthy grains in the photo—retake under even top-down light.</li>
+              <li><strong>Sorting Action:</strong> Isolate the lot from pure stock and run it through a color sorter or manual winnowing before packing.</li>
+            </ul>
+          </div>
+        `);
+      }
+
+      if (stats.chalky_pct > CHALKY_LIMIT) {
+        blocks.push(`
+          <div class="rounded-xl bg-white/80 border border-amber-200 p-3">
+            <div class="font-bold text-amber-900 mb-1">Chalky Grains (${stats.chalky_pct.toFixed(1)}% &gt; ${CHALKY_LIMIT}% limit)</div>
+            <ul class="list-disc list-inside space-y-0.5 text-slate-700">
+              <li><strong>Breakage-Risk Check:</strong> Chalky kernels fracture easily during milling/polishing—expect higher broken-rice percentage if milled harshly.</li>
+              <li><strong>Maturity &amp; Variety Check:</strong> High chalkiness often signals immature harvest or a lower-grade variety mixed into the batch.</li>
+              <li><strong>Background Glare Check:</strong> White glare reflections on glossy grains can mimic chalkiness—re-check on a matte dark surface.</li>
+              <li><strong>Grading Action:</strong> Downgrade lot classification or blend only within permitted commercial tolerance limits.</li>
+            </ul>
+          </div>
+        `);
+      }
+
+      if (blocks.length) {
+        list.innerHTML = blocks.join('');
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    async function loadProfiles() {
+      const res = await fetch('/api/profiles');
+      const data = await res.json();
+      const sel = document.getElementById('profileSelect');
+      const current = sel.value;
+      sel.innerHTML = '<option value="Auto (Batch Baseline)">Auto (Batch Baseline)</option>';
+      const all = [...data.json_profiles, ...data.db_profiles.map(p => p.name).filter(n => !data.json_profiles.includes(n))];
+      all.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+      if (all.includes(current)) sel.value = current;
+
+      const tbody = document.getElementById('profilesTableBody');
+      tbody.innerHTML = data.db_profiles.length
+        ? data.db_profiles.map(p => `
+            <tr>
+              <td class="px-3 py-2 font-semibold text-forest-900">${p.name}</td>
+              <td class="px-3 py-2">${p.samples}</td>
+              <td class="px-3 py-2">${p.avg_length_mm} mm</td>
+              <td class="px-3 py-2">${p.avg_width_mm} mm</td>
+              <td class="px-3 py-2">${p.avg_lw_ratio}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="5" class="px-3 py-4 text-slate-400 text-center">No saved SQLite profiles yet.</td></tr>';
+    }
+
+    async function loadHistory() {
+      const res = await fetch('/api/history');
+      const rows = await res.json();
+      const tbody = document.getElementById('historyTableBody');
+      tbody.innerHTML = rows.length
+        ? rows.map(r => `
+            <tr>
+              <td class="px-3 py-2 text-slate-500">${r.created_at}</td>
+              <td class="px-3 py-2 font-semibold text-forest-900">${r.grain_name}</td>
+              <td class="px-3 py-2">${r.total_grains}</td>
+              <td class="px-3 py-2 text-green-700 font-semibold">${r.whole_pct}%</td>
+              <td class="px-3 py-2">${r.broken_pct}%</td>
+              <td class="px-3 py-2">${r.foreign_pct}%</td>
+              <td class="px-3 py-2">${r.adulterated ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Mixed</span>' : '<span class="px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-bold">Pure</span>'}</td>
+              <td class="px-3 py-2 font-mono text-slate-400">${r.photo_hash}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="8" class="px-3 py-4 text-slate-400 text-center">No batches logged yet.</td></tr>';
+    }
+
+    function renderGrainTable() {
+      const filter = document.getElementById('categoryFilter').value;
+      const rows = filter === 'all' ? lastGrains : lastGrains.filter(g => g.category === filter);
+      const badgeColors = {
+        whole: 'bg-green-100 text-green-800',
+        chalky: 'bg-yellow-100 text-yellow-800',
+        broken: 'bg-orange-100 text-orange-800',
+        discolored: 'bg-red-100 text-red-800',
+        foreign: 'bg-purple-100 text-purple-800',
+      };
+      document.getElementById('grainTableBody').innerHTML = rows.map(g => `
+        <tr>
+          <td class="px-3 py-1.5 font-mono text-slate-500">#${g.id}</td>
+          <td class="px-3 py-1.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeColors[g.category] || ''}">${g.category}</span></td>
+          <td class="px-3 py-1.5">${g.length_mm.toFixed(2)}</td>
+          <td class="px-3 py-1.5">${g.width_mm.toFixed(2)}</td>
+          <td class="px-3 py-1.5">${g.lw_ratio.toFixed(2)}</td>
+          <td class="px-3 py-1.5">${g.area_mm2.toFixed(2)}</td>
+        </tr>`).join('');
+    }
+    document.getElementById('categoryFilter').addEventListener('change', renderGrainTable);
+
+    document.getElementById('analyzeBtn').addEventListener('click', async () => {
+      const errBox = document.getElementById('inspectError');
+      errBox.classList.add('hidden');
+      const selectedFile = capturedFile || fileInput.files[0];
+      if (!selectedFile) {
+        errBox.textContent = 'Please upload a photo or capture a snapshot with the live camera first.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.textContent = 'Analyzing...';
+
+      const form = new FormData();
+      form.append('file', selectedFile);
+      form.append('profile_name', document.getElementById('profileSelect').value);
+      form.append('coin_diameter_mm', document.getElementById('coinSelect').value);
+      form.append('watershed_thresh', wsSlider.value);
+      form.append('min_area_mm2', areaSlider.value);
+
+      try {
+        const res = await fetch('/api/analyze', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Analysis failed.');
+
+        const s = data.stats;
+        lastGrains = data.grains;
+
+        document.getElementById('emptyState').classList.add('hidden');
+        document.getElementById('resultsContainer').classList.remove('hidden');
+
+        document.getElementById('kpiTotal').textContent = s.total;
+        document.getElementById('kpiWhole').textContent = `${s.whole_pct.toFixed(1)}%`;
+        document.getElementById('kpiBroken').textContent = `${s.broken_pct.toFixed(1)}%`;
+        document.getElementById('kpiChalky').textContent = `${s.chalky_pct.toFixed(1)}%`;
+        document.getElementById('kpiDiscolored').textContent = `${s.discolored_pct.toFixed(1)}%`;
+        document.getElementById('kpiForeign').textContent = `${s.foreign_pct.toFixed(1)}%`;
+
+        const banner = document.getElementById('mixingBanner');
+        if (data.mixing.adulterated) {
+          banner.className = 'rounded-2xl p-4 text-sm font-medium border bg-amber-50 border-amber-200 text-amber-900';
+          banner.innerHTML = `<strong>⚠️ Variety Mixing Alert (${data.mixing.confidence}):</strong> ${data.mixing.message}`;
+        } else {
+          banner.className = 'rounded-2xl p-4 text-sm font-medium border bg-emerald-50 border-emerald-200 text-emerald-900';
+          banner.innerHTML = `<strong>✅ Purity Check Passed:</strong> ${data.mixing.message}`;
+        }
+
+        document.getElementById('annotatedImg').src = data.annotated_image;
+        document.getElementById('scaleBadge').textContent = `${data.px_per_mm} px/mm • ID ${data.photo_hash}`;
+
+        Plotly.newPlot('gaugeChart', [{
+          type: 'indicator', mode: 'gauge+number', value: s.whole_pct,
+          number: { suffix: '%', font: { size: 32, color: '#123524' } },
+          title: { text: 'Whole Grain Purity', font: { size: 13, color: '#123524' } },
+          gauge: {
+            axis: { range: [0, 100] }, bar: { color: '#1b5e3a' }, bgcolor: '#eef3ee',
+            steps: [
+              { range: [0, 70], color: '#fde8e8' },
+              { range: [70, 88], color: '#fef3c7' },
+              { range: [88, 100], color: '#dcfce7' }
+            ],
+            threshold: { line: { color: '#c48c17', width: 3 }, thickness: 0.75, value: 90 }
+          }
+        }], { margin: { l: 20, r: 20, t: 32, b: 10 }, paper_bgcolor: 'rgba(0,0,0,0)' }, { responsive: true });
+
+        Plotly.newPlot('donutChart', [{
+          type: 'pie', hole: 0.6,
+          labels: ['Whole', 'Broken', 'Chalky', 'Discolored', 'Foreign'],
+          values: [s.whole_pct, s.broken_pct, s.chalky_pct, s.discolored_pct, s.foreign_pct],
+          marker: { colors: ['#16a34a', '#ea580c', '#ca8a04', '#dc2626', '#7c3aed'], line: { color: '#fff', width: 2 } },
+          textinfo: 'percent'
+        }], {
+          title: { text: 'Defect Breakdown', font: { size: 13, color: '#123524' } },
+          margin: { l: 10, r: 10, t: 32, b: 20 }, paper_bgcolor: 'rgba(0,0,0,0)',
+          legend: { orientation: 'h', y: -0.15, x: 0.5, xanchor: 'center', font: { size: 10 } }
+        }, { responsive: true });
+
+        const colorMap = { whole: '#16a34a', chalky: '#ca8a04', broken: '#ea580c', discolored: '#dc2626', foreign: '#7c3aed' };
+        const traces = Object.keys(colorMap).map(cat => {
+          const pts = data.grains.filter(g => g.category === cat);
+          if (!pts.length) return null;
+          return {
+            x: pts.map(g => g.width_mm),
+            y: pts.map(g => g.length_mm),
+            mode: 'markers',
+            name: cat.charAt(0).toUpperCase() + cat.slice(1),
+            marker: { size: 8, color: colorMap[cat], opacity: 0.85, line: { color: '#fff', width: 1 } },
+            customdata: pts.map(g => [g.id, g.lw_ratio, g.area_mm2]),
+            hovertemplate: '<b>Grain #%{customdata[0]}</b><br>W: %{x:.2f} mm<br>L: %{y:.2f} mm<br>L/W: %{customdata[1]:.2f}<br>Area: %{customdata[2]:.2f} mm²<extra></extra>'
+          };
+        }).filter(Boolean);
+
+        Plotly.newPlot('scatterChart', traces, {
+          title: { text: 'Morphology Cluster (Hover dots)', font: { size: 13, color: '#123524' } },
+          xaxis: { title: 'Width (mm)' }, yaxis: { title: 'Length (mm)' },
+          plot_bgcolor: '#f4f8f5', paper_bgcolor: 'rgba(0,0,0,0)',
+          margin: { l: 45, r: 15, t: 35, b: 40 },
+          legend: { orientation: 'h', y: 1.12, x: 1, xanchor: 'right', font: { size: 10 } }
+        }, { responsive: true });
+
+        renderGrainTable();
+        renderDefectChecks(s);
+      } catch (e) {
+        errBox.textContent = e.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run Grain Analysis';
+      }
+    });
+
+    document.getElementById('regBtn').addEventListener('click', async () => {
+      const msg = document.getElementById('regMsg');
+      const name = document.getElementById('regName').value.trim();
+      const file = document.getElementById('regFile').files[0];
+      if (!name || !file) {
+        msg.className = 'rounded-xl p-3 text-xs font-semibold bg-red-50 text-red-700 border border-red-200';
+        msg.textContent = 'Enter a variety name and choose a sample photo.';
+        msg.classList.remove('hidden');
+        return;
+      }
+      const form = new FormData();
+      form.append('file', file);
+      form.append('variety_name', name);
+      form.append('coin_diameter_mm', document.getElementById('coinSelect').value);
+      const res = await fetch('/api/register', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.className = 'rounded-xl p-3 text-xs font-semibold bg-red-50 text-red-700 border border-red-200';
+        msg.textContent = data.detail || 'Registration failed.';
+      } else {
+        msg.className = 'rounded-xl p-3 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        msg.textContent = `Saved ${data.saved_count} grains into profile "${data.name}".`;
+        loadProfiles();
+      }
+      msg.classList.remove('hidden');
+    });
+
+    document.getElementById('refreshHistoryBtn').addEventListener('click', loadHistory);
+    loadProfiles();
+  </script>
+</body>
+</html>
