@@ -1,0 +1,8 @@
+{
+  "_note": "Starting values only. Set these to your buyer's or lab's standard. 'check' = above this needs a look, 'reject' = above this fails.",
+  "min_grains": 10,
+  "broken":     {"check": 10, "reject": 25},
+  "discolored": {"check": 5,  "reject": 10},
+  "chalky":     {"check": 8,  "reject": 16},
+  "foreign":    {"check": 1,  "reject": 5}
+}

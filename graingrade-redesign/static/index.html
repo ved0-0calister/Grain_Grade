@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#143524">
+  <title>GrainGrade</title>
+  <link rel="icon" href="/static/art/sheaf.svg">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div class="bar">
+    <div class="bar-in">
+      <span class="brand"><img src="/static/art/sheaf.svg" alt="" width="34" height="32">GrainGrade</span>
+      <nav>
+        <button data-view="grade"><i aria-hidden="true"></i><span data-t="nav_grade"></span></button>
+        <button data-view="varieties"><i aria-hidden="true"></i><span data-t="nav_varieties"></span></button>
+        <button data-view="history"><i aria-hidden="true"></i><span data-t="nav_history"></span></button>
+      </nav>
+      <div class="lang" role="group" aria-label="Language / भाषा">
+        <button data-lang="en" lang="en">English</button>
+        <button data-lang="hi" lang="hi">हिन्दी</button>
+      </div>
+    </div>
+  </div>
+  <header class="scene">
+    <div><p class="title" data-t="tagline"></p><p data-t="subline"></p></div>
+  </header>
+  <main id="main"></main>
+  <script src="/static/i18n.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
